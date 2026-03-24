@@ -54,5 +54,6 @@ def run_scheduler():
         "averages": results['averages']
     })
 
+# For local development
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
