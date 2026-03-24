@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process Scheduling Visualizer</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="top-navbar">
+            <div class="logo">
+                <i class="fa-solid fa-microchip"></i>
+                <span>OS SchedViz</span>
+            </div>
+            <div class="theme-toggle" id="theme-toggle">
+                <i class="fa-solid fa-moon"></i>
+                <span>Dark Mode</span>
+            </div>
+        </header>
+
+        <!-- Main Content area -->
+        <main class="main-content">
+            <header class="header">
+                <h1>Process Scheduling Visualizer</h1>
+                <p>Interactive CPU Scheduling Algorithms Simulation</p>
+            </header>
+
+            <div class="content-grid">
+                <!-- Controls Section -->
+                <section class="card controls">
+                    <h2><i class="fa-solid fa-sliders"></i> Configuration</h2>
+                    <form id="schedule-form">
+                        <div class="form-group">
+                            <label for="algorithm">Scheduling Algorithm</label>
+                            <select id="algorithm" name="algorithm">
+                                <option value="FCFS">First Come First Serve (FCFS)</option>
+                                <option value="SJF">Shortest Job First (SJF - Non-preemptive)</option>
+                                <option value="RR">Round Robin (RR)</option>
+                                <option value="Priority">Priority Scheduling (Non-preemptive)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="quantum-group" style="display: none;">
+                            <label for="quantum">Time Quantum</label>
+                            <input type="number" id="quantum" name="quantum" min="1" value="2">
+                        </div>
+                        <div class="actions">
+                            <button type="button" class="btn btn-secondary" id="add-process-btn"><i
+                                    class="fa-solid fa-plus"></i> Add Process</button>
+                            <button type="button" class="btn btn-secondary" id="random-process-btn"><i
+                                    class="fa-solid fa-dice"></i> Randomize</button>
+                            <button type="button" class="btn btn-danger" id="clear-process-btn"><i
+                                    class="fa-solid fa-trash"></i> Clear</button>
+                        </div>
+                    </form>
+
+                    <!-- Input Table -->
+                    <div class="table-container mt-4">
+                        <table class="data-table" id="process-table">
+                            <thead>
+                                <tr>
+                                    <th>Process ID</th>
+                                    <th>Arrival Time</th>
+                                    <th>Burst Time</th>
+                                    <th class="priority-col">Priority</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Process rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button type="button" class="btn btn-primary run-simulation-btn mt-4" id="run-btn">
+                        <i class="fa-solid fa-play"></i> Run Simulation
+                    </button>
+                </section>
+
+                <!-- Visualization Area -->
+                <section class="visualizer-section">
+                    <div class="card gantt-card">
+                        <h2><i class="fa-solid fa-chart-bar"></i> Gantt Chart</h2>
+                        <div class="gantt-chart-container" id="gantt-container">
+                            <div class="empty-state">Run simulation to view Gantt Chart</div>
+                        </div>
+                    </div>
+
+                    <!-- Ready Queue Visualization -->
+                    <div class="card ready-queue-card" style="display:none;" id="queue-card">
+                        <h2><i class="fa-solid fa-layer-group"></i> Ready Queue Simulation</h2>
+                        <div class="queue-visualization-container">
+                            <div class="time-display">Current Time: <span id="current-sim-time">0</span></div>
+
+                            <!-- CPU state -->
+                            <div class="cpu-container">
+                                <h3>CPU</h3>
+                                <div class="cpu-box" id="cpu-box">IDLE</div>
+                            </div>
+
+                            <!-- Queue state -->
+                            <div class="queue-container">
+                                <h3>Ready Queue</h3>
+                                <div class="queue-list" id="queue-list">
+                                    <!-- queue items injected here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step control -->
+                        <div class="simulation-controls mt-2" style="text-align: center;">
+                            <button class="btn btn-secondary" id="step-prev-btn" disabled><i
+                                    class="fa-solid fa-backward-step"></i> Prep</button>
+                            <button class="btn btn-primary" id="step-play-btn"><i class="fa-solid fa-play"></i>
+                                Play</button>
+                            <button class="btn btn-secondary" id="step-next-btn"><i
+                                    class="fa-solid fa-forward-step"></i> Next</button>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Section -->
+                    <div class="card metrics-card" style="display:none;" id="metrics-card">
+                        <h2><i class="fa-solid fa-table"></i> Performance Metrics</h2>
+
+                        <div class="summary-cards">
+                            <div class="summary-card">
+                                <h3>Avg Waiting Time</h3>
+                                <div class="value" id="avg-waiting">0.00</div>
+                            </div>
+                            <div class="summary-card">
+                                <h3>Avg Turnaround Time</h3>
+                                <div class="value" id="avg-turnaround">0.00</div>
+                            </div>
+                            <div class="summary-card">
+                                <h3>CPU Utilization</h3>
+                                <div class="value" id="cpu-utilization">0%</div>
+                            </div>
+                            <div class="summary-card">
+                                <h3>Throughput</h3>
+                                <div class="value" id="throughput">0.00 <span class="unit">p/s</span></div>
+                            </div>
+                        </div>
+
+                        <div class="table-container mt-4">
+                            <table class="data-table" id="metrics-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process</th>
+                                        <th>Arrival</th>
+                                        <th>Burst</th>
+                                        <th>Completion</th>
+                                        <th>Turnaround</th>
+                                        <th>Waiting</th>
+                                        <th>Response</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Results injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-content">
+                <p>&copy; 2026 Process Scheduling Visualizer. An Educational Visualization Tool.</p>
+                <p>Designed with <i class="fa-solid fa-heart"></i> for sec: C Students.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/scheduler.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/visualization.js') }}"></script>
+</body>
+
+</html>
