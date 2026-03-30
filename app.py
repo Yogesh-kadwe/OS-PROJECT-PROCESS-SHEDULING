@@ -17,6 +17,7 @@ def run_scheduler():
     processes = data.get('processes', [])
     algorithm = data.get('algorithm', '')
     quantum = int(data.get('quantum', 0))
+    preemptive = data.get('preemptive', False)
     
     if not processes:
         return jsonify({"error": "No processes provided"}), 400
@@ -37,11 +38,11 @@ def run_scheduler():
     if algorithm == 'FCFS':
         timeline = run_fcfs(processes_copy)
     elif algorithm == 'SJF':
-        timeline = run_sjf(processes_copy)
+        timeline = run_sjf(processes_copy, preemptive)
     elif algorithm == 'RR':
         timeline = run_round_robin(processes_copy, quantum)
     elif algorithm == 'Priority':
-        timeline = run_priority(processes_copy)
+        timeline = run_priority(processes_copy, preemptive)
     else:
         return jsonify({"error": "Unknown algorithm"}), 400
         

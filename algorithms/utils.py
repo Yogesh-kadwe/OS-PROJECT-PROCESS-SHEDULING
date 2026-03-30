@@ -1,7 +1,5 @@
 def calculate_metrics(processes, timeline):
-    # Calculate Completion, Turnaround, Waiting, Response Times
-    # processes: list of dicts: {'id': 'P1', 'arrival': 0, 'burst': 5}
-    # timeline: list of dicts: {'process': 'P1', 'start': 0, 'end': 2}
+    
     
     metrics = {}
     for p in processes:
@@ -39,7 +37,7 @@ def calculate_metrics(processes, timeline):
     avg_waiting = total_waiting / valid_processes if valid_processes > 0 else 0
     avg_turnaround = total_turnaround / valid_processes if valid_processes > 0 else 0
     
-    # Calculate System Metrics
+    
     total_time = max([block['end'] for block in timeline]) if timeline else 0
     start_time = min([block['start'] for block in timeline]) if timeline else 0
     makespan = total_time - start_time

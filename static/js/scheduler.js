@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // DOM Elements
+   
     const form = document.getElementById('schedule-form');
     const tableBody = document.querySelector('#process-table tbody');
     const addBtn = document.getElementById('add-process-btn');
@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleTheme = document.getElementById('theme-toggle');
     const algoSelect = document.getElementById('algorithm');
     const quantumGroup = document.getElementById('quantum-group');
+    const preemptiveGroup = document.getElementById('preemptive-group');
 
     let processCount = 0;
     const colors = [
@@ -17,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '#F97316', '#6366F1'
     ];
 
-    // Theme logic
+    
     const theme = localStorage.getItem('theme') || 'light';
     if(theme === 'dark') {
         document.body.setAttribute('data-theme', 'dark');
@@ -36,18 +37,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Algorithm Change
+    
     algoSelect.addEventListener('change', (e) => {
         const priorityCol = document.querySelectorAll('.priority-col');
         
         if(e.target.value === 'RR') {
             quantumGroup.style.display = 'block';
+            preemptiveGroup.style.display = 'none';
+        } else if(e.target.value === 'SJF' || e.target.value === 'Priority') {
+            quantumGroup.style.display = 'none';
+            preemptiveGroup.style.display = 'block';
         } else {
             quantumGroup.style.display = 'none';
+            preemptiveGroup.style.display = 'none';
         }
     });
 
-    // Process Management
+   
     function createProcessRow(pId, arrival, burst, priority) {
         const color = colors[(processCount) % colors.length];
         const tr = document.createElement('tr');
@@ -101,12 +107,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     clearBtn.addEventListener('click', clearTable);
 
-    // Initial setup
+   
     addProcess(0, 5, 2);
     addProcess(1, 3, 1);
     addProcess(2, 8, 3);
     
-    // Run Simulation
+    
     runBtn.addEventListener('click', async () => {
         const processRows = tableBody.querySelectorAll('tr');
         if(processRows.length === 0) {
@@ -130,7 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             processes: processes,
             algorithm: algoSelect.value,
-            quantum: document.getElementById('quantum').value
+            quantum: document.getElementById('quantum').value,
+            preemptive: document.getElementById('preemptive').checked
         };
 
         runBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
@@ -146,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
             
             if(response.ok) {
-                // Attach color map to data so visualization can use it
+                
                 data.colorMap = processColorMap;
                 data.originalProcesses = processes;
                 updateMetrics(data);
@@ -168,13 +175,13 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateMetrics(data) {
         document.getElementById('metrics-card').style.display = 'block';
         
-        // Update Averages
+        
         document.getElementById('avg-waiting').textContent = data.averages.waiting_time;
         document.getElementById('avg-turnaround').textContent = data.averages.turnaround_time;
         document.getElementById('cpu-utilization').textContent = data.averages.cpu_utilization + '%';
         document.getElementById('throughput').textContent = data.averages.throughput + ' p/s';
 
-        // Update Table
+        
         const tbody = document.querySelector('#metrics-table tbody');
         tbody.innerHTML = '';
         
